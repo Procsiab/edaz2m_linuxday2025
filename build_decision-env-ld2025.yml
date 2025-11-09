@@ -1,0 +1,53 @@
+---
+version: 3
+
+images:
+  base_image:
+    name: registry.access.redhat.com/ubi9/ubi-minimal:9.6-1760515502
+
+options:
+  package_manager_path: /usr/bin/microdnf
+  workdir: /app
+  user: root
+
+dependencies:
+  python_interpreter:
+    package_system: python3-3.9.21-2.el9_6.2.x86_64
+  ansible_core:
+    package_pip: ansible-core==2.15.13
+  ansible_runner:
+    package_pip: ansible-runner==2.4.2
+  system:
+    - java-21-openjdk    [platform:rpm] ==21.0.8.0.9-1
+    - pkgconf-pkg-config [platform:rpm] ==1.7.3-10
+    - systemd-devel      [platform:rpm] ==252-51
+    - gcc                [platform:rpm] ==11.5.0-5
+    - python3-devel      [platform:rpm] ==3.9.21-2
+  python:
+    - paho-mqtt==2.1.0
+    - ansible-rulebook==1.2.0
+  galaxy:
+    collections:
+      - name: ansible.eda
+        version: 2.10.0
+      - name: community.general
+        version: 11.4.0
+
+additional_build_files:
+  - src: ansible/inventory.yml
+    dest: custom
+  - src: ansible/playbooks
+    dest: custom/playbooks
+
+additional_build_steps:
+  prepend_base:
+    - ENV JAVA_HOME=/usr/lib/jvm/jre-21-openjdk
+  append_builder:
+    - RUN $PKGMGR remove -y python3-devel gcc systemd-devel
+  prepend_final:
+    - RUN useradd appuser --home-dir /app
+    - ENV ANSIBLE_INVENTORY=/app/ansible/inventory.yml
+  append_final:
+    - RUN sed -i '94i\        startup_args.inventory = "/app/inventory.yml"' /usr/local/lib/python3.9/site-packages/ansible_rulebook/app.py
+    - COPY --chown=1000:1000 _build/custom/inventory.yml /app/inventory.yml
+    - COPY --chown=1000:1000 _build/custom/playbooks /app/

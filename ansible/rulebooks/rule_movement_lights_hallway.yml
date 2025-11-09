@@ -1,0 +1,20 @@
+---
+- name: Listen for events on a webhook
+  hosts: localhost
+
+  sources:
+    - ansible.eda.webhook:
+        host: 0.0.0.0
+        port: 8000
+
+  rules:
+    - name: Toggle light based on occupancy state
+      condition: event.payload.metadata.rule_id == 'hall_movement_WH_D'
+      action:
+        run_playbook:
+          name: /app/play_movement_lights_hallway.yml
+          var_root:
+            event.payload: topic
+          extra_vars:
+            mqtt_sa_password: exmachina
+          verbosity: 2

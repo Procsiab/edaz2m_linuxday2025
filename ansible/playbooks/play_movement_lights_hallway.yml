@@ -1,0 +1,34 @@
+---
+- name: Toggle the light via MQTT based on occupancy status
+  hosts: localhost
+  gather_facts: false
+  vars:
+    mqtt_payload: "{{ ansible_eda.event.payload }}"
+    movement_to_light:
+      true: 'ON'
+      false: 'OFF'
+
+  tasks:
+    - name: Verify that the payload is valid JSON
+      ansible.builtin.assert:
+        that:
+          - mqtt_payload.payload | from_json is not none
+        fail_msg: "The received event payload is not valid JSON"
+
+    - name: Extract the relevant key from the payload
+      ansible.builtin.set_fact:
+        mqtt_occupancy: >-
+          {{ mqtt_payload.payload | from_json
+             | dict2items
+             | selectattr('key', 'eq', 'occupancy')
+             | map(attribute='value')
+             | list | first }}
+
+    - name: Set the light status by MQTT publish
+      community.general.mqtt:
+        server: host.containers.internal
+        port: 1883
+        username: dominus
+        password: "{{ mqtt_sa_password }}"
+        topic: 'zigbee2mqtt/sonoff_hall_ceiling'
+        payload: '{"state": "{{ movement_to_light[mqtt_occupancy] }}"}'

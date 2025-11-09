@@ -1,0 +1,9 @@
+---
+all:
+  children:
+    automation:
+      hosts:
+        localhost:
+          ansible_connection: local
+        demo-controller:
+          ansible_host: host.containers.internal

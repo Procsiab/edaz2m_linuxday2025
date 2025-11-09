@@ -1,0 +1,17 @@
+---
+- name: Listen for events on a webhook
+  hosts: all
+
+  sources:
+    - ansible.eda.webhook:
+        host: 0.0.0.0
+        port: 8000
+
+  rules:
+    - name: Print event of received webhook
+      condition: event.payload is defined
+      action:
+        print_event:
+          pretty: true
+          var_root:
+            webhook.payload: webhook
